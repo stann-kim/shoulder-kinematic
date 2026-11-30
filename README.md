@@ -156,3 +156,105 @@ Arm angles must be non-decreasing. Segment repetitions and prepare noisy curves
 before calling. Plateau samples are averaged and comparison uses the shared
 arm range. A flag requires excess over a configurable angular span.
 Insufficient overlap returns None.
+
+## Capture raw motion data
+
+Power the three boards with unique firmware names IMU_1, IMU_2, and IMU_3.
+Enable Bluetooth and grant the application running Python Bluetooth access.
+Run from the repository root.
+
+~~~bash
+python -m pip install -e ".[live]"
+mkdir -p captures
+python scripts/collect_imu_receiver_sync.py --seconds 30 --output captures/motion-trial-01.csv
+~~~
+
+The receiver scans for all three boards and records for 30 seconds after
+starting capture. Use a new output filename for every trial. It saves individual
+readings, common-time aligned frames, and 100 ms window summaries as
+motion-trial-01.csv, motion-trial-01_aligned.csv, and
+motion-trial-01_windows.csv. Files under captures/ are ignored by Git.
+
+Raw collection can run before mounting calibration. Timing alignment is
+approximate and quality columns distinguish exact, interpolated, missing, and
+gap samples. Preserve the raw device timestamps and sample counters for
+analysis. The --rate option controls aligned output rate rather than the
+firmware's sensor sampling rate. For optional serial EMG capture, install
+pyserial and pass --emg-port; EMG is recorded in raw/windows output and is
+outside the IMU alignment process.
+
+For other capture options, run the help command.
+
+~~~bash
+python scripts/collect_imu_receiver_sync.py --help
+~~~
+
+## Live entry point
+
+The live module connects the model to the repository's
+scripts/collect_imu_receiver_sync.py receiver. It processes fresh samples on each board's
+device clock, applies mounting calibration and world alignment, and interpolates
+orientations onto the receiver's common output times.
+
+Run a hardware-free demonstration first.
+
+~~~bash
+mkdir -p outputs
+python -m shoulder_kinematics.live --demo --seconds 5 --output outputs/live-demo.csv
+~~~
+
+This streams simulated measurements through three independent Mahony states,
+including different mounting angles. The final target is approximately
+20 degrees of torso tilt, 60 degrees of arm elevation, and 10 degrees of
+clavicle elevation change. Demo thresholds are illustrative.
+
+Install BLE support for a real recording.
+
+~~~bash
+python -m pip install -e ".[live]"
+~~~
+
+Run one repetition starting at the measured calibration/reference posture.
+
+~~~bash
+python -m shoulder_kinematics.live \
+  --receiver scripts/collect_imu_receiver_sync.py \
+  --calibration /path/to/session-calibration.json \
+  --seconds 15 \
+  --raw-output captures/trial.csv \
+  --output outputs/live-angles.csv
+~~~
+
+Create captures/ and outputs/ before recording. Use new filenames on each run.
+The receiver writes raw, aligned, and windowed files; the live module writes
+the angle CSV and displays status and angle readings in the terminal.
+
+The calibration JSON schema is illustrated in
+examples/live_calibration.example.json. That file contains synthetic values and
+is explicitly blocked from hardware use. Prepare measured session references
+and set simulation_only to false for a physical trial. Each board requires its
+initial sensor-to-filter-world rotation, segment-to-sensor mounting rotation,
+and filter-world-to-common-world alignment. The reference_torso matrix is in
+that common world frame. Initial orientations must match the start of this
+trial. Keep local session calibration JSON beside local captures.
+
+The optional screening object supplies the experimental thresholds. Omit it
+to leave screening flags unavailable. Screen a single repetition starting at
+rest per session. The current entry point does not segment multiple repetitions
+or perform live side-to-side comparison. The existing compare_sides function
+can evaluate prepared recordings afterward.
+
+Output includes torso tilt, arm elevation, clavicle elevation and change from
+rest, arm movement plane, plane-range status, and active experimental flags.
+Blank values mean unavailable. Near-vertical movement planes produce blank
+plane fields. A lost sequence or excessive device-time gap produces a
+restart_required status for the remaining trial. Restart from the calibration
+reference after resolving acquisition problems. Missing aligned frames
+suppress angles for those frames; screening stays unavailable after a break
+in an already-started trial to preserve its original reference.
+
+The bridge targets the receiver interface previously shared in this project,
+including LiveAligner, collect, and timestamped Reading objects. Adapter behavior
+is tested with simulated receiver traffic. Physical BLE compatibility and
+inter-board timing accuracy still require a hardware session. Clock alignment
+continues to be the receiver's approximate estimate.

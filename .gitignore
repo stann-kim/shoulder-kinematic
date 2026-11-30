@@ -1,0 +1,39 @@
+# Local Python environments
+.venv/
+venv/
+env/
+
+# Python caches and packaging output
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.ipynb_checkpoints/
+
+# macOS metadata and local secrets
+.DS_Store
+._*
+.env
+.env.*
+!.env.example
+
+# Generated figures currently produced in the project
+/imu-comparison.png
+/synthetic-arm-elevation.png
+/shoulder-demo.gif
+/src/shoulder_kinematics/stage2_*.png
+
+# Local recordings, derived data, and generated output
+/captures/
+/data/raw/
+/data/processed/
+/outputs/
+/xiaos_test_*.csv

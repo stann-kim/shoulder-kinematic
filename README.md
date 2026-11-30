@@ -129,11 +129,6 @@ or side=+1 for left. The exercise range check accepts 0 to 45 degrees forward.
 The plane functions return None near hanging and overhead. Their default
 10-degree vertical margin is an adjustable numerical guard.
 
-## Experimental compensation screening
-
-Thresholds are explicit caller inputs. Values in the tests are development
-settings and require validation before interpreting human trials.
-
 ### Early shoulder hike and torso contribution
 
 screen_movement accepts synchronized timestamps, arm elevation, clavicle
@@ -148,7 +143,7 @@ a missing onset produces None.
 
 The minimum_duration_s setting rejects brief excursions. The
 maximum_sample_gap_s setting breaks detections across large gaps.
-Missing/nonfinite values are rejected; prepare valid intervals first.
+Missing/non-finite values are rejected; prepare valid intervals first.
 See tests/test_compensation.py for runnable examples and all threshold fields.
 
 ### Side-to-side comparison
@@ -157,29 +152,7 @@ compare_sides compares clavicle elevation change at matching arm elevations.
 Use comparable movement planes and separately calibrated raising phases.
 Reference each side's clavicle trace to its own resting elevation.
 
-Arm angles must be nondecreasing. Segment repetitions and prepare noisy curves
+Arm angles must be non-decreasing. Segment repetitions and prepare noisy curves
 before calling. Plateau samples are averaged and comparison uses the shared
 arm range. A flag requires excess over a configurable angular span.
 Insufficient overlap returns None.
-
-## Real recordings and live status
-
-The receiver script shared separately collects raw IMU samples and estimates
-timing alignment. Live BLE collection, rendering, and receiver-to-model wiring
-remain integration work outside the current command-line tools.
-
-Earlier offline CSV trials assumed starting postures, units, and heading
-alignment. Their angles and flags are exploratory. Establish mounting calibration,
-heading alignment, fresh-sample identification, and synchronization before
-interpreting movement. Assess drift and accuracy against independent measurements.
-
-Normal arm raising includes clavicle movement. The screens report geometric
-patterns. Pain and muscle recruitment require additional observations or
-measurements.
-
-## Local files
-
-Use captures/ or data/raw/ for recordings, data/processed/ for derived data,
-and outputs/ for figures. These directories, Python environments, caches,
-packaging output, and the existing generated figure filenames are ignored by Git.
-Source files, tests, and project configuration remain eligible for version control.
